@@ -12,8 +12,46 @@ interface ChatRoomProps {
   onLeave: () => void;
 }
 
+const STORAGE_KEY_PREFIX = "quickchat-room-";
+const MAX_STORED_MESSAGES = 100;
+
+const loadStoredMessages = (roomCode: string): ChatMessage[] => {
+  try {
+    const raw = localStorage.getItem(`${STORAGE_KEY_PREFIX}${roomCode}`);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (m): m is ChatMessage =>
+          typeof m === "object" &&
+          m !== null &&
+          typeof (m as ChatMessage).id === "string" &&
+          typeof (m as ChatMessage).text === "string" &&
+          typeof (m as ChatMessage).sender === "string" &&
+          typeof (m as ChatMessage).timestamp === "number",
+      )
+      .slice(-MAX_STORED_MESSAGES);
+  } catch {
+    return [];
+  }
+};
+
+const saveStoredMessages = (roomCode: string, messages: ChatMessage[]) => {
+  try {
+    localStorage.setItem(
+      `${STORAGE_KEY_PREFIX}${roomCode}`,
+      JSON.stringify(messages.slice(-MAX_STORED_MESSAGES)),
+    );
+  } catch {
+    // Storage full or unavailable (e.g. private mode) — chat still works in memory.
+  }
+};
+
 const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    loadStoredMessages(roomCode),
+  );
   const [newMessage, setNewMessage] = useState("");
   const [copied, setCopied] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -21,9 +59,15 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    saveStoredMessages(roomCode, messages);
+  }, [messages, roomCode]);
+
+  useEffect(() => {
     const handlers = {
       onMessage: (msg: ChatMessage) => {
-        setMessages((prev) => [...prev, msg]);
+        setMessages((prev) =>
+          prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
+        );
       },
       onConnection: () => {
         setConnected(true);
