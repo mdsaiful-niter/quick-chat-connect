@@ -4,6 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Send, Copy, LogOut, Check, Wifi, WifiOff } from "lucide-react";
 import { createRoom, joinRoom, sendMessage, disconnect, ChatMessage } from "@/lib/peer-chat";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/history-client";
+import { loadCloudHistory, mergeMessages, saveCloudMessage } from "@/lib/chat-history";
 
 interface ChatRoomProps {
   roomCode: string;
@@ -63,11 +65,20 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
   }, [messages, roomCode]);
 
   useEffect(() => {
+    let active = true;
+    void loadCloudHistory(supabase, roomCode).then((history) => {
+      if (active) setMessages((prev) => mergeMessages(history, prev));
+    });
+    return () => { active = false; };
+  }, [roomCode]);
+
+  useEffect(() => {
     const handlers = {
       onMessage: (msg: ChatMessage) => {
         setMessages((prev) =>
           prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
         );
+        void saveCloudMessage(supabase, roomCode, msg);
       },
       onConnection: () => {
         setConnected(true);
@@ -116,6 +127,7 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
     if (!newMessage.trim()) return;
 
     const msg = sendMessage(newMessage.trim(), username);
+    void saveCloudMessage(supabase, roomCode, msg);
     setMessages((prev) => [...prev, msg]);
     setNewMessage("");
   };
