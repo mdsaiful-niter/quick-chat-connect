@@ -24,7 +24,7 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
 
     setPendingAction("create");
     try {
-      const code = await createPersistentRoom(supabase, username.trim());
+      const { code } = await createPersistentRoom(supabase, username.trim());
       onJoinRoom(code, username.trim(), true);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not create room. Please try again.");

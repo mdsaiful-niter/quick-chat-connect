@@ -47,6 +47,7 @@ export type Database = {
           code: string
           created_at: string
           created_by: string | null
+          creator_token_hash: string | null
           dismissed_at: string | null
         }
         ComputedFields: never
@@ -54,12 +55,14 @@ export type Database = {
           code: string
           created_at?: string
           created_by?: string | null
+          creator_token_hash?: string | null
           dismissed_at?: string | null
         }
         Update: {
           code?: string
           created_at?: string
           created_by?: string | null
+          creator_token_hash?: string | null
           dismissed_at?: string | null
         }
         Relationships: []
@@ -69,7 +72,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      dismiss_room: { Args: { p_code: string }; Returns: boolean }
+      dismiss_room: { Args: { p_code: string; p_token: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

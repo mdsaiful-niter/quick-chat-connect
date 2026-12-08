@@ -37,9 +37,11 @@ describe("persistent rooms", () => {
 
   test("creation retries a code collision and enters only with the inserted code", async () => {
     const insertedCodes: string[] = [];
+    const insertedHashes: string[] = [];
     const client = clientWithFetch(async (_input, init) => {
       const body = JSON.parse(String(init?.body));
       insertedCodes.push(body.code);
+      insertedHashes.push(body.creator_token_hash);
       if (insertedCodes.length === 1) {
         return new Response(JSON.stringify({ code: "23505", message: "Duplicate code" }), {
           status: 409, headers: { "Content-Type": "application/json" },
@@ -48,20 +50,34 @@ describe("persistent rooms", () => {
       return new Response(null, { status: 201 });
     });
     const codes = ["ABC234", "DEF567"];
-    const code = await createPersistentRoom(client, "Host", () => codes.shift()!);
+    const { code, creatorToken } = await createPersistentRoom(client, "Host", () => codes.shift()!);
     expect(code).toBe("DEF567");
     expect(insertedCodes).toEqual(["ABC234", "DEF567"]);
+    expect(creatorToken).toMatch(/^[0-9a-f]{64}$/);
+    // Only the SHA-256 hash is sent to the database, never the raw token.
+    expect(insertedHashes[1]).toMatch(/^[0-9a-f]{64}$/);
+    expect(insertedHashes[1]).not.toBe(creatorToken);
   });
 
-  test("dismissal calls the guarded RPC with the normalized room code", async () => {
+  test("dismissal calls the guarded RPC with the normalized code and creator token", async () => {
     let calls = 0;
     const client = clientWithFetch(async (input, init) => {
       calls += 1;
       expect(new URL(String(input)).pathname).toBe("/rest/v1/rpc/dismiss_room");
-      expect(JSON.parse(String(init?.body))).toEqual({ p_code: "ABC234" });
+      expect(JSON.parse(String(init?.body))).toEqual({ p_code: "ABC234", p_token: "secret-token" });
       return new Response(JSON.stringify(true), { headers: { "Content-Type": "application/json" } });
     });
-    expect(await dismissPersistentRoom(client, "abc234")).toBe(true);
+    expect(await dismissPersistentRoom(client, "abc234", "secret-token")).toBe(true);
     expect(calls).toBe(1);
+  });
+
+  test("dismissal without a creator token never reaches the RPC", async () => {
+    let calls = 0;
+    const client = clientWithFetch(async () => {
+      calls += 1;
+      return new Response(JSON.stringify(true), { headers: { "Content-Type": "application/json" } });
+    });
+    expect(await dismissPersistentRoom(client, "ABC234", null)).toBe(false);
+    expect(calls).toBe(0);
   });
 });

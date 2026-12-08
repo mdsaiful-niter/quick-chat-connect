@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Send, Copy, LogOut, Check, Wifi, WifiOff, Trash2 } from "lucide-react";
 import { createRoom, joinRoom, sendMessage, disconnect, ChatMessage } from "@/lib/peer-chat";
-import { dismissPersistentRoom, getRoomStatus } from "@/lib/rooms";
+import { clearCreatorToken, dismissPersistentRoom, getCreatorToken, getRoomStatus } from "@/lib/rooms";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/history-client";
 import { loadCloudHistory, mergeMessages, saveCloudMessage } from "@/lib/chat-history";
@@ -71,6 +71,7 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
   const [copied, setCopied] = useState(false);
   const [connected, setConnected] = useState(false);
   const [dismissing, setDismissing] = useState(false);
+  const [creatorToken] = useState<string | null>(() => getCreatorToken(roomCode));
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const dismissalHandledRef = useRef(false);
 
@@ -79,6 +80,7 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
     dismissalHandledRef.current = true;
     try {
       localStorage.removeItem(`${STORAGE_KEY_PREFIX}${roomCode}`);
+      clearCreatorToken(roomCode);
     } catch {
       // Storage may be unavailable; the dismissed room still cannot be used.
     }
@@ -199,7 +201,7 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
 
   const handleDismiss = async () => {
     setDismissing(true);
-    const dismissed = await dismissPersistentRoom(supabase, roomCode);
+    const dismissed = await dismissPersistentRoom(supabase, roomCode, creatorToken);
     setDismissing(false);
 
     if (!dismissed) {
@@ -262,6 +264,7 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
             )}
           </button>
 
+          {creatorToken && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10">
@@ -289,6 +292,7 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          )}
         </div>
       </header>
 
