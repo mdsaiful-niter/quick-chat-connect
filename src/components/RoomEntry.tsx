@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MessageCircle, Users, ArrowRight, Sparkles, Loader2 } from "lucide-react";
+import { Heart, Users, ArrowRight, Sparkles, Loader2 } from "lucide-react";
 import { createPersistentRoom, getRoomStatus } from "@/lib/rooms";
 import { supabase } from "@/integrations/supabase/history-client";
 import { toast } from "sonner";
@@ -69,29 +69,36 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background effects */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/20 rounded-full blur-3xl animate-pulse-slow" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/20 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: "2s" }} />
+      {/* Candle-lit ambience: warm glow orbs and drifting hearts */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[28rem] h-[28rem] bg-primary/25 rounded-full blur-3xl animate-pulse-slow" />
+        <div className="absolute bottom-0 -right-20 w-96 h-96 bg-accent/20 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: "2s" }} />
+        <div className="absolute bottom-1/4 -left-24 w-72 h-72 bg-orange-500/10 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: "3.5s" }} />
+        <Heart className="absolute top-[12%] left-[10%] w-6 h-6 text-primary/40 fill-primary/30 animate-float" />
+        <Heart className="absolute top-[20%] right-[12%] w-4 h-4 text-accent/50 fill-accent/30 animate-drift" style={{ animationDelay: "1.2s" }} />
+        <Heart className="absolute bottom-[16%] left-[16%] w-5 h-5 text-rose-300/35 fill-rose-300/20 animate-drift" style={{ animationDelay: "2.4s" }} />
+        <Heart className="absolute bottom-[26%] right-[8%] w-7 h-7 text-primary/30 fill-primary/20 animate-float" style={{ animationDelay: "0.8s" }} />
+        <Sparkles className="absolute top-[38%] left-[6%] w-4 h-4 text-rose-200/40 animate-drift" style={{ animationDelay: "1.8s" }} />
+        <Sparkles className="absolute top-[10%] right-[30%] w-4 h-4 text-amber-200/40 animate-float" style={{ animationDelay: "2.8s" }} />
       </div>
 
-      <div className="w-full max-w-md relative z-10">
+      <div className="w-full max-w-md min-w-0 relative z-10">
         {/* Logo */}
         <div className="text-center mb-8 animate-slide-up">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl glass-strong mb-4 gradient-border">
-            <MessageCircle className="w-10 h-10 text-primary" />
+          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full glass-strong mb-5 gradient-border shadow-[0_0_50px_hsl(350_89%_55%/0.45)]">
+            <Heart className="w-9 h-9 text-primary fill-primary animate-heartbeat" />
           </div>
-          <h1 className="text-4xl font-display font-bold gradient-text mb-2">QuickChat</h1>
-          <p className="text-muted-foreground">Connect instantly with a room code</p>
+          <h1 className="text-5xl font-display italic font-semibold gradient-text mb-2 pb-1">QuickChat</h1>
+          <p className="text-muted-foreground font-display italic text-lg">A private little room, just for two hearts</p>
         </div>
 
         {/* Main Card */}
-        <div className="glass-strong rounded-3xl p-8 shadow-xl animate-slide-up" style={{ animationDelay: "0.1s" }}>
+        <div className="glass-strong gradient-border rounded-[2rem] p-7 sm:p-8 animate-slide-up" style={{ animationDelay: "0.1s" }}>
           {mode === "choice" && (
             <div className="space-y-4">
               <Button
                 onClick={() => setMode("create")}
-                className="w-full h-14 text-lg font-display bg-gradient-to-r from-primary to-accent hover:opacity-90 transition-opacity"
+                className="w-full h-14 rounded-2xl text-base font-semibold tracking-wide bg-gradient-to-r from-primary to-accent glow-button"
               >
                 <Sparkles className="w-5 h-5 mr-2" />
                 Create Room
@@ -99,7 +106,7 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
               <Button
                 onClick={() => setMode("join")}
                 variant="secondary"
-                className="w-full h-14 text-lg font-display glass border-border/50 hover:bg-secondary/80"
+                className="w-full h-14 rounded-2xl text-base font-semibold tracking-wide glass hover:bg-secondary/80 hover:border-primary/40 transition-colors"
               >
                 <Users className="w-5 h-5 mr-2" />
                 Join Room
@@ -119,12 +126,12 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
 
               <div className="space-y-4">
                 <div>
-                  <label className="text-sm text-muted-foreground mb-2 block">Your Name</label>
+                  <label className="text-sm text-rose-200/80 mb-2 block">Your Name</label>
                   <Input
                     placeholder="Enter your name"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="h-12 glass border-border/50 focus:border-primary"
+                    className="h-12 rounded-xl glass romantic-input border-border/50 focus:border-primary placeholder:text-muted-foreground/60"
                     maxLength={20}
                     disabled={busy}
                   />
@@ -133,7 +140,7 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
                 <Button
                   onClick={() => void handleCreate()}
                   disabled={busy}
-                  className="w-full h-12 text-lg font-display bg-gradient-to-r from-primary to-accent hover:opacity-90"
+                  className="w-full h-12 rounded-2xl text-base font-semibold tracking-wide bg-gradient-to-r from-primary to-accent glow-button"
                 >
                   {pendingAction === "create" ? (
                     <><Loader2 className="w-5 h-5 mr-2 animate-spin" />Creating Room...</>
@@ -157,24 +164,24 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
 
               <div className="space-y-4">
                 <div>
-                  <label className="text-sm text-muted-foreground mb-2 block">Your Name</label>
+                  <label className="text-sm text-rose-200/80 mb-2 block">Your Name</label>
                   <Input
                     placeholder="Enter your name"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="h-12 glass border-border/50 focus:border-primary"
+                    className="h-12 rounded-xl glass romantic-input border-border/50 focus:border-primary placeholder:text-muted-foreground/60"
                     maxLength={20}
                     disabled={busy}
                   />
                 </div>
 
                 <div>
-                  <label className="text-sm text-muted-foreground mb-2 block">Room Code</label>
+                  <label className="text-sm text-rose-200/80 mb-2 block">Room Code</label>
                   <Input
                     placeholder="Enter 6-character code"
                     value={roomCode}
                     onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                    className="h-12 glass border-border/50 focus:border-primary font-mono text-center text-xl tracking-widest"
+                    className="h-14 rounded-xl glass romantic-input border-border/50 focus:border-primary font-mono text-center text-2xl tracking-[0.35em] text-rose-100 placeholder:text-base placeholder:tracking-normal placeholder:text-muted-foreground/60"
                     maxLength={6}
                     disabled={busy}
                   />
@@ -183,7 +190,7 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
                 <Button
                   onClick={() => void handleJoin()}
                   disabled={busy}
-                  className="w-full h-12 text-lg font-display bg-gradient-to-r from-primary to-accent hover:opacity-90"
+                  className="w-full h-12 rounded-2xl text-base font-semibold tracking-wide bg-gradient-to-r from-primary to-accent glow-button"
                 >
                   {pendingAction === "join" ? (
                     <><Loader2 className="w-5 h-5 mr-2 animate-spin" />Checking Room...</>
@@ -197,7 +204,7 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
         </div>
 
         <p className="text-center text-muted-foreground/60 text-sm mt-6 animate-slide-up" style={{ animationDelay: "0.2s" }}>
-          No account needed • Peer-to-peer • Free forever
+          No account needed · Just a code between you two
         </p>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, Copy, LogOut, Check, Wifi, WifiOff, Trash2 } from "lucide-react";
+import { Send, Copy, LogOut, Check, Wifi, WifiOff, Trash2, Heart } from "lucide-react";
 import { createRoom, joinRoom, sendMessage, disconnect, ChatMessage } from "@/lib/peer-chat";
 import { clearCreatorToken, dismissPersistentRoom, getCreatorToken, getRoomStatus } from "@/lib/rooms";
 import { toast } from "sonner";
@@ -221,9 +221,16 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-[100dvh] flex flex-col relative">
+      {/* Soft romantic ambience behind the conversation */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[26rem] h-[26rem] bg-primary/15 rounded-full blur-3xl animate-pulse-slow" />
+        <div className="absolute bottom-0 -right-24 w-80 h-80 bg-accent/12 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: "2.5s" }} />
+        <Heart className="absolute top-[18%] right-[6%] w-5 h-5 text-primary/25 fill-primary/15 animate-float" />
+        <Heart className="absolute bottom-[22%] left-[5%] w-4 h-4 text-accent/30 fill-accent/15 animate-drift" style={{ animationDelay: "1.6s" }} />
+      </div>
       {/* Header */}
-      <header className="glass-strong border-b border-border/50 px-4 py-3 flex items-center justify-between sticky top-0 z-10 gap-3">
+      <header className="glass-strong border-b border-primary/15 px-4 py-3 flex items-center justify-between sticky top-0 z-10 gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Button
             variant="ghost"
@@ -235,7 +242,7 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
             <LogOut className="w-5 h-5" />
           </Button>
           <div className="min-w-0">
-            <h1 className="font-display font-semibold text-lg">QuickChat</h1>
+            <h1 className="font-display italic font-semibold text-xl gradient-text">QuickChat</h1>
             <div className="flex items-center gap-2">
               <p className="text-xs text-muted-foreground truncate">Welcome, {username}</p>
               {connected ? (
@@ -254,9 +261,9 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={copyRoomCode}
-            className="flex items-center gap-2 glass px-3 py-2 rounded-lg hover:bg-secondary/80 transition-colors group"
+            className="flex items-center gap-2 glass px-3.5 py-2 rounded-full hover:bg-secondary/80 hover:border-primary/40 transition-colors group"
           >
-            <span className="font-mono text-sm tracking-wider text-primary">{roomCode}</span>
+            <span className="font-mono text-sm tracking-[0.2em] text-rose-200">{roomCode}</span>
             {copied ? (
               <Check className="w-4 h-4 text-primary" />
             ) : (
@@ -297,17 +304,17 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
       </header>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 relative z-[1] w-full max-w-4xl mx-auto">
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full text-center py-20">
-            <div className="w-16 h-16 rounded-2xl glass-strong flex items-center justify-center mb-4 gradient-border">
-              <Send className="w-8 h-8 text-primary" />
+            <div className="w-16 h-16 rounded-full glass-strong flex items-center justify-center mb-4 gradient-border shadow-[0_0_40px_hsl(350_89%_55%/0.4)]">
+              <Heart className="w-7 h-7 text-primary fill-primary animate-heartbeat" />
             </div>
-            <p className="text-muted-foreground mb-2">No messages yet</p>
+            <p className="text-rose-100/90 font-display italic text-lg mb-2">No messages yet</p>
             <p className="text-sm text-muted-foreground/60">
               {isCreator
-                ? <>Share the code <span className="text-primary font-mono">{roomCode}</span> with someone to start chatting</>
-                : "Say hello to start the conversation!"}
+                ? <>Share the code <span className="text-rose-200 font-mono tracking-widest">{roomCode}</span> with someone special to start chatting</>
+                : "Say something sweet to start the conversation"}
             </p>
           </div>
         )}
@@ -321,7 +328,7 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
             >
               <div className={`message-bubble ${isOwn ? "message-sent" : "message-received"}`}>
                 {!isOwn && (
-                  <p className="text-xs text-primary font-medium mb-1">{message.sender}</p>
+                  <p className="text-xs text-rose-300 font-medium mb-1">{message.sender}</p>
                 )}
                 <p className="break-words">{message.text}</p>
                 <p className={`text-xs mt-1 ${isOwn ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
@@ -335,21 +342,21 @@ const ChatRoom = ({ roomCode, username, isCreator, onLeave }: ChatRoomProps) => 
       </div>
 
       {/* Input */}
-      <div className="glass-strong border-t border-border/50 p-4 sticky bottom-0">
+      <div className="glass-strong border-t border-primary/15 p-4 sticky bottom-0 z-10">
         <div className="flex gap-3 max-w-4xl mx-auto">
           <Input
             value={newMessage}
             onChange={(event) => setNewMessage(event.target.value)}
             onKeyDown={handleKeyPress}
-            placeholder="Type a message..."
-            className="flex-1 h-12 glass border-border/50 focus:border-primary"
+            placeholder="Say something sweet..."
+            className="flex-1 h-12 rounded-full px-5 glass romantic-input border-border/50 focus:border-primary placeholder:text-muted-foreground/60"
             maxLength={500}
           />
           <Button
             onClick={handleSend}
             disabled={!newMessage.trim()}
             aria-label="Send message"
-            className="h-12 px-6 bg-gradient-to-r from-primary to-accent hover:opacity-90 disabled:opacity-50"
+            className="h-12 w-12 shrink-0 rounded-full bg-gradient-to-br from-primary to-accent glow-button disabled:opacity-50"
           >
             <Send className="w-5 h-5" />
           </Button>
