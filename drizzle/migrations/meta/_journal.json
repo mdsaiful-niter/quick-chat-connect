@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796751224916,
+      "tag": "0000_create_persistent_rooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796751452198,
+      "tag": "0001_restrict_dismiss_room_execution",
+      "breakpoints": true
+    }
+  ]
+}

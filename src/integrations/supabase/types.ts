@@ -42,12 +42,34 @@ export type Database = {
         }
         Relationships: []
       }
+      rooms: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          dismissed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          dismissed_at?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          dismissed_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      dismiss_room: { Args: { p_code: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

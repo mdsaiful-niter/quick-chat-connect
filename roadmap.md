@@ -1,7 +1,8 @@
-# Chat-history persistence
+# Persistent rooms
 
-- [x] Add the v2 cloud client dependency.
-- [x] Add guarded anonymous history access without modifying generated connection files, tables, or policies.
-- [x] Merge the latest 100 cloud messages with local history and save sent/received messages best-effort.
-- [x] Verify history rules (5 passing tests), anonymous cloud writes/readback, fresh-browser UI restore, and the preview build.
-- [ ] Verify two-peer message exchange; blocked by the existing PeerJS join timing out in the browser environment. PeerJS code remains unchanged.
+- [x] Create persistent rooms, backfill existing room codes, and add the guarded dismiss action.
+- [x] Validate room creation and joining before entry, with collision retries and clear errors.
+- [x] Keep chat usable without a peer connection; poll history and room status every 3 seconds.
+- [x] Add participant dismissal with confirmation while leaving remains non-destructive.
+- [x] Add room-logic tests, run all tests and the automatic build, and verify the main browser flow.
+- [ ] Verify two-peer message exchange; the existing PeerJS browser connection previously timed out.

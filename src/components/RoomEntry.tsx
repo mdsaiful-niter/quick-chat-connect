@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MessageCircle, Users, ArrowRight, Sparkles } from "lucide-react";
-import { generateRoomCode } from "@/lib/peer-chat";
+import { MessageCircle, Users, ArrowRight, Sparkles, Loader2 } from "lucide-react";
+import { createPersistentRoom, getRoomStatus } from "@/lib/rooms";
+import { supabase } from "@/integrations/supabase/history-client";
 import { toast } from "sonner";
 
 interface RoomEntryProps {
@@ -13,27 +14,58 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
   const [mode, setMode] = useState<"choice" | "create" | "join">("choice");
   const [roomCode, setRoomCode] = useState("");
   const [username, setUsername] = useState("");
+  const [pendingAction, setPendingAction] = useState<"create" | "join" | null>(null);
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (!username.trim()) {
       toast.error("Please enter your name");
       return;
     }
-    const code = generateRoomCode();
-    onJoinRoom(code, username.trim(), true);
+
+    setPendingAction("create");
+    try {
+      const code = await createPersistentRoom(supabase, username.trim());
+      onJoinRoom(code, username.trim(), true);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not create room. Please try again.");
+    } finally {
+      setPendingAction(null);
+    }
   };
 
-  const handleJoin = () => {
-    if (!username.trim()) {
+  const handleJoin = async () => {
+    const name = username.trim();
+    const code = roomCode.trim().toUpperCase();
+    if (!name) {
       toast.error("Please enter your name");
       return;
     }
-    if (!roomCode.trim() || roomCode.trim().length < 6) {
+    if (code.length !== 6) {
       toast.error("Please enter a valid 6-character room code");
       return;
     }
-    onJoinRoom(roomCode.toUpperCase().trim(), username.trim(), false);
+
+    setPendingAction("join");
+    const status = await getRoomStatus(supabase, code);
+    setPendingAction(null);
+
+    if (status === "not-found") {
+      toast.error("Room not found. Check the code.");
+      return;
+    }
+    if (status === "dismissed") {
+      toast.error("This room has been dismissed.");
+      return;
+    }
+    if (status === "unavailable") {
+      toast.error("Could not check the room. Please try again.");
+      return;
+    }
+
+    onJoinRoom(code, name, false);
   };
+
+  const busy = pendingAction !== null;
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
@@ -79,11 +111,12 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
             <div className="space-y-6">
               <button
                 onClick={() => setMode("choice")}
-                className="text-muted-foreground hover:text-foreground transition-colors text-sm"
+                disabled={busy}
+                className="text-muted-foreground hover:text-foreground transition-colors text-sm disabled:opacity-50"
               >
                 ← Back
               </button>
-              
+
               <div className="space-y-4">
                 <div>
                   <label className="text-sm text-muted-foreground mb-2 block">Your Name</label>
@@ -93,15 +126,20 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
                     onChange={(e) => setUsername(e.target.value)}
                     className="h-12 glass border-border/50 focus:border-primary"
                     maxLength={20}
+                    disabled={busy}
                   />
                 </div>
-                
+
                 <Button
-                  onClick={handleCreate}
+                  onClick={() => void handleCreate()}
+                  disabled={busy}
                   className="w-full h-12 text-lg font-display bg-gradient-to-r from-primary to-accent hover:opacity-90"
                 >
-                  Create & Get Code
-                  <ArrowRight className="w-5 h-5 ml-2" />
+                  {pendingAction === "create" ? (
+                    <><Loader2 className="w-5 h-5 mr-2 animate-spin" />Creating Room...</>
+                  ) : (
+                    <>Create & Get Code<ArrowRight className="w-5 h-5 ml-2" /></>
+                  )}
                 </Button>
               </div>
             </div>
@@ -111,11 +149,12 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
             <div className="space-y-6">
               <button
                 onClick={() => setMode("choice")}
-                className="text-muted-foreground hover:text-foreground transition-colors text-sm"
+                disabled={busy}
+                className="text-muted-foreground hover:text-foreground transition-colors text-sm disabled:opacity-50"
               >
                 ← Back
               </button>
-              
+
               <div className="space-y-4">
                 <div>
                   <label className="text-sm text-muted-foreground mb-2 block">Your Name</label>
@@ -125,9 +164,10 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
                     onChange={(e) => setUsername(e.target.value)}
                     className="h-12 glass border-border/50 focus:border-primary"
                     maxLength={20}
+                    disabled={busy}
                   />
                 </div>
-                
+
                 <div>
                   <label className="text-sm text-muted-foreground mb-2 block">Room Code</label>
                   <Input
@@ -136,15 +176,20 @@ const RoomEntry = ({ onJoinRoom }: RoomEntryProps) => {
                     onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
                     className="h-12 glass border-border/50 focus:border-primary font-mono text-center text-xl tracking-widest"
                     maxLength={6}
+                    disabled={busy}
                   />
                 </div>
-                
+
                 <Button
-                  onClick={handleJoin}
+                  onClick={() => void handleJoin()}
+                  disabled={busy}
                   className="w-full h-12 text-lg font-display bg-gradient-to-r from-primary to-accent hover:opacity-90"
                 >
-                  Join Room
-                  <ArrowRight className="w-5 h-5 ml-2" />
+                  {pendingAction === "join" ? (
+                    <><Loader2 className="w-5 h-5 mr-2 animate-spin" />Checking Room...</>
+                  ) : (
+                    <>Join Room<ArrowRight className="w-5 h-5 ml-2" /></>
+                  )}
                 </Button>
               </div>
             </div>

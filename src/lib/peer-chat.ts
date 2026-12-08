@@ -128,7 +128,11 @@ export const sendMessage = (text: string, sender: string): ChatMessage => {
 
   connections.forEach((conn) => {
     if (conn.open) {
-      conn.send(message);
+      try {
+        conn.send(message);
+      } catch {
+        // Live delivery is optional; the caller still persists the message.
+      }
     }
   });
 

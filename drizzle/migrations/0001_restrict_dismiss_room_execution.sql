@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.dismiss_room(text) FROM authenticated;
